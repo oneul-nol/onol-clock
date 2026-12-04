@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시계 놀이터</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#6a6fd1;--top:#fff;--face:#fffaf0;--edge:#f1a381;--hour:#ef7d4f;--min:#3d44b5;--num:#3b3350;--card:#fffdf7;--ink:#3b3350}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--top);font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;transition:background .3s}
+main{max-width:460px;margin:0 auto;padding:18px 16px 32px;text-align:center}
+h1{margin:4px 0 2px;font-size:30px;font-weight:400}
+.sub{margin:0 0 12px;font-size:16px;opacity:.9}
+#themes,.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+button{font:inherit;font-size:16px;border:3px solid transparent;border-radius:999px;padding:8px 14px;background:var(--card);color:var(--ink);cursor:pointer}
+#scenes{display:grid;grid-template-columns:1fr 1fr;max-width:380px;margin:8px auto}
+#scenes button{font-size:14px;padding:6px 10px;opacity:.9}
+#ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:400px;margin:14px auto 6px}
+#ctl button{font-size:16px;line-height:1.25;padding:12px 4px;border:3px solid var(--min);box-shadow:0 4px 0 var(--min)}
+#ctl button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--min)}
+button:focus-visible{outline:3px solid var(--top);outline-offset:2px}
+#themes button.on{border-color:var(--hour);box-shadow:0 0 0 3px var(--top)}
+#clock{width:100%;max-width:380px;height:auto;touch-action:none;cursor:grab;display:block;margin:8px auto}
+#face{fill:var(--face);stroke:var(--edge);stroke-width:8}
+.tick{stroke:var(--num);opacity:.7}
+.hn{fill:var(--num);font-size:26px;text-anchor:middle;dominant-baseline:central}
+.mn{fill:var(--min);font-size:11px;text-anchor:middle;dominant-baseline:central;display:none}
+body.showmin .mn{display:block}
+.hand{stroke-linecap:round}
+.hand.h{stroke:var(--hour);stroke-width:13}
+.hand.m{stroke:var(--min);stroke-width:7}
+[data-theme=mc] .hand{stroke-linecap:butt}
+.cap{fill:var(--edge)}
+[data-theme=draw] .cap{r:3;fill:#39354d}
+#em{font-size:18px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#read{font-size:34px;margin:6px 0}
+#read small{font-size:18px}
+#ap{font-size:16px;padding:4px 12px;margin-right:6px}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:15px;margin:6px 0 12px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.dot.h{background:var(--hour)}.dot.m{background:var(--min)}
+[data-theme=space] .dot.m,[data-theme=space] .hand.m{filter:none}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:14px 16px;text-align:left;font-size:17px;line-height:1.5}
+.card p{margin:6px 0 0}
+#ask{opacity:.8}
+#qmsg{min-height:24px;font-size:18px;margin:6px 0}
+.hint{font-size:14px;opacity:.85;margin:4px 0}
+.arrow{display:none}.arrow.h{fill:var(--hour)}.arrow.m{fill:var(--min)}
+#doodles,#pic{display:none;pointer-events:none}
+[data-theme=draw] #doodles,[data-theme=draw] #pic,[data-theme=draw] .arrow{display:block}
+[data-theme=draw] .cap,[data-theme=draw] #em{display:none}
+[data-theme=draw] #face{fill:url(#crayon)}
+[data-theme=draw] .hand{stroke-linecap:butt}
+[data-theme=draw] .hn{font-size:19px}
+[data-theme=draw] .mn{fill:#fff}
+[data-theme=draw] #hh,[data-theme=draw] #mh{filter:drop-shadow(0 0 1.5px #fff)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🕒 시계 놀이터</h1>
+  <p class="sub">좋아하는 시계를 골라보세요</p>
+  <div id="themes"></div>
+  <svg id="clock" viewBox="0 0 300 300" role="img" aria-label="시침과 분침이 있는 시계">
+    <defs>
+      <pattern id="crayon" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="9" height="9" fill="#3f6fd8"/><line x1="0" y1="2" x2="9" y2="2" stroke="#2c53b8" stroke-width="3"/><line x1="0" y1="6.5" x2="9" y2="6.5" stroke="#6f97ee" stroke-width="2"/></pattern>
+      <clipPath id="pc"><ellipse cx="150" cy="150" rx="27" ry="36"/></clipPath>
+    </defs>
+    <rect id="face" x="10" y="10" width="280" height="280" rx="140"/>
+    <g id="doodles" stroke="#555" stroke-width="1.5" stroke-linejoin="round">
+      <g transform="translate(68 172)"><path d="M-9-15L-18-9L-14 0L-9-3V15H9V-3L14 0L18-9L9-15Q0-9-9-15Z" fill="#f3f6ff" stroke="#667"/><text y="7" font-size="11" text-anchor="middle" fill="#2a3270" stroke="none" font-weight="bold">G</text></g>
+      <g transform="translate(70 108)"><path d="M-11-14Q0-20 11-14V8Q0 18-11 8Z" fill="#eee" stroke="#999"/><path d="M-11-6H11M-11 1H11M-4-16V12M4-16V12" stroke="#aaa" stroke-width="1" fill="none"/></g>
+      <path transform="translate(58 140)" d="M-11-9H11V2L0 11L-11 2Z" fill="#bbb" stroke="#666"/>
+      <g transform="translate(112 66)"><path d="M-15 9Q-17-13 0-14Q16-14 16 3L19 9Z" fill="#2b2b2b" stroke="#111"/><path d="M-3 2Q4-2 16 3" stroke="#888" fill="none"/><circle cx="-4" cy="3" r="3" fill="#666" stroke="none"/></g>
+      <g transform="translate(158 58)"><path d="M-10 4Q-11-6-4-6L2-2Q8 0 11 4V7H-10Z" fill="#cfc9c0" stroke="#555"/><path d="M-8 7V10M-2 7V10M4 7V10M9 7V10" stroke="#555"/></g>
+      <path transform="translate(192 66)" d="M-10-8H10V2L0 10L-10 2Z" fill="#d9d9d9" stroke="#666"/>
+      <g transform="translate(226 114) rotate(-10)"><path d="M-19-8Q0-22 19-8L1 14Z" fill="#3f9a3f" stroke="#444"/><path d="M0-6L7 2L0 9L-7 2Z" fill="#c98a45" stroke="#7a4d1f" stroke-width="1"/></g>
+      <path transform="translate(226 176) rotate(6)" d="M-3 17H3L7-13Q0-19-7-13Z" fill="#8a4b22" stroke="#4a2410"/>
+      <g transform="translate(176 232)"><path d="M-15 10Q-19-6-12-12L-8-18L-4-12L0-20L4-12L8-17L10-8Q18-2 14 10Q0 16-15 10Z" fill="#8b4a20" stroke="#4a2410"/><rect x="-6" y="-4" width="12" height="11" fill="#fff" stroke="#4a2410" stroke-width="1"/><path d="M-6 0H6M-6 4H6M-2-4V7M2-4V7" stroke="#8b4a20" stroke-width="1"/></g>
+      <g transform="translate(128 230)"><path d="M-14 5Q-14-12 0-12Q14-12 14 5Z" fill="#cfe0f5" stroke="#556"/><path d="M10 5Q24 3 26 9Q18 9 10 7Z" fill="#cfe0f5" stroke="#556"/><text y="1" font-size="9" text-anchor="middle" fill="#2a3270" stroke="none" font-weight="bold">G</text></g>
+      <g transform="translate(90 214)"><circle r="11" fill="#fff"/><path d="M-7-7Q-2 0-7 7M7-7Q2 0 7 7" fill="none" stroke="#d33" stroke-width="1.4"/></g>
+    </g>
+    <g id="dial"></g>
+    <g id="pic" aria-hidden="true">
+      <circle cx="150" cy="150" r="23" fill="#fffbef" stroke="#39354d" stroke-width="1.45"/>
+      <path d="m145 141 9-1 6 8-5 9-10-1-4-8z M135 132l6-3 7-1 2 5-8 5z M170 138l3 11-4 4-4-9z M160 170l-11 3-6-2 4-5 9-1z M128 148l4-3 3 7-3 9-3-3z" fill="#39354d"/>
+      <path d="m145 141-3-3m12 2-4-7m10 15 5-4m-10 13 1 8m-11-9 2 10m-6-18-6 4m-3 9 11 10m17-1 9-17" fill="none" stroke="#39354d" stroke-width="1.05" stroke-linecap="round" stroke-opacity=".75"/>
+    </g>
+    <g id="hh"><line class="hand h" x1="150" y1="150" x2="150" y2="94"/><polygon class="arrow h" points="150,72 138,96 162,96"/></g>
+    <g id="mh"><line class="hand m" x1="150" y1="150" x2="150" y2="46"/><polygon class="arrow m" points="150,36 142,48 158,48"/></g>
+    <circle class="cap" cx="150" cy="150" r="9"/>
+    <text id="em">⚽</text>
+  </svg>
+  <p class="hint">짧은 바늘은 안쪽, 긴 바늘은 바깥쪽을 잡고 돌려보세요</p>
+  <div id="read"><button id="ap"></button><span id="time"></span></div>
+  <div class="legend">
+    <span><i class="dot h"></i>시침 · 짧고 굵어요 · 몇 시를 알려줘요</span>
+    <span><i class="dot m"></i>분침 · 길고 가늘어요 · 몇 분을 알려줘요</span>
+  </div>
+  <section class="card">
+    <b>👩 엄마 설명 카드</b>
+    <p id="tip"></p>
+    <p id="ask"></p>
+  </section>
+  <div class="row" id="ctl">
+    <button id="tgM">🔢 분 숫자 보기</button>
+    <button id="tgLive">⏰ 지금 시각</button>
+    <button id="tgQ">🎯 문제 내기</button>
+  </div>
+  <div id="qmsg"></div>
+  <div class="row" id="scenes"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const T={
+  draw:{n:'내가 그린 시계',e:'🖍️',sq:0,c:{bg:'#ece8f6',top:'#2a3270',face:'#3f6fd8',edge:'#ffffff',hour:'#59c3ee',min:'#ee8b6b',num:'#1e2a5e',card:'#ffffff',ink:'#2a3270'}},
+  play:{n:'오늘 놀이',e:'🌸',sq:0,c:{bg:'#6a6fd1',top:'#ffffff',face:'#fffaf0',edge:'#f1a381',hour:'#ef7d4f',min:'#3d44b5',num:'#3b3350',card:'#fffdf7',ink:'#3b3350'}},
+  mc:{n:'마인크래프트',e:'💎',sq:1,c:{bg:'#4f7f33',top:'#ffffff',face:'#d8b87a',edge:'#5a3d22',hour:'#d6402f',min:'#0f9d97',num:'#3b2814',card:'#f2e4c2',ink:'#3b2814'}},
+  soccer:{n:'축구',e:'⚽',sq:0,c:{bg:'#2a8548',top:'#ffffff',face:'#ffffff',edge:'#1c1c1c',hour:'#e63946',min:'#1f4fd8',num:'#1c1c1c',card:'#f4fff6',ink:'#14301e'}},
+  space:{n:'우주',e:'🚀',sq:0,c:{bg:'#101a3f',top:'#ffffff',face:'#1f2d63',edge:'#f6c945',hour:'#ffd166',min:'#ff7eb6',num:'#ffffff',card:'#1a2655',ink:'#ffffff'}}
+};
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+const pol=(r,d)=>[150+r*Math.sin(d*Math.PI/180),150-r*Math.cos(d*Math.PI/180)];
+const g=$('#dial');
+function buildDial(d){
+  g.innerHTML='';
+  if(d){
+    const C=['#52c7d8','#f6d53a','#f6d53a','#d8283c','#d8283c','#52c7d8','#b5e03a','#f6d53a','#f6d53a','#f59a23','#e9358f','#d8283c'];
+    for(let k=0;k<12;k++){const [a,b]=pol(137,k*30),[c,e]=pol(137,k*30+30),[f,h]=pol(108,k*30+30),[i,j]=pol(108,k*30);
+      el('path',{d:'M'+a+' '+b+'A137 137 0 0 1 '+c+' '+e+'L'+f+' '+h+'A108 108 0 0 0 '+i+' '+j+'Z',fill:C[k],opacity:.92},g)}
+    el('circle',{cx:150,cy:150,r:108,fill:'none',stroke:'#1e2a5e','stroke-width':1.2},g);
+  }
+  for(let i=0;i<60;i++){const b=i%5==0,[x1,y1]=pol(d?(b?126:130):(b?122:127),i*6),[x2,y2]=pol(d?137:134,i*6);el('line',{x1,y1,x2,y2,class:'tick','stroke-width':b?3:1.5},g)}
+  for(let i=1;i<=12;i++){
+    const [x,y]=pol(d?118:90,i*30);el('text',{x,y,class:'hn'},g).textContent=i;
+    const [mx,my]=pol(d?96:112,i*30);el('text',{x:mx,y:my,class:'mn'},g).textContent=i*5;
+  }
+}
+let tot=0,live=true,mode=null,quiz=null,theme='play';
+function setTheme(k){
+  theme=k;const t=T[k];
+  for(const p in t.c)document.documentElement.style.setProperty('--'+p,t.c[p]);
+  document.body.dataset.theme=k;
+  $('#face').setAttribute('rx',t.sq?10:140);
+  $('#em').textContent=t.e;buildDial(k=='draw');
+  document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));
+}
+for(const k in T){const b=document.createElement('button');b.dataset.k=k;b.textContent=T[k].e+' '+T[k].n;b.onclick=()=>setTheme(k);$('#themes').appendChild(b)}
+[['🌞','일어나요',7,0],['🍚','점심 먹어요',12,0],['🍪','간식 시간',15,0],['🌙','잘 시간',20,30]].forEach(([i,n,h,m])=>{
+  const b=document.createElement('button');b.textContent=i+' '+n;
+  b.onclick=()=>{live=false;tot=h*60+m;render()};$('#scenes').appendChild(b)});
+function render(){
+  const mm=tot%60,mi=Math.floor(mm+1e-9),h=Math.floor(tot/60)%24,h12=h%12||12;
+  const ma=mm*6,ha=(tot%720)/2;
+  $('#hh').setAttribute('transform','rotate('+ha+' 150 150)');
+  $('#mh').setAttribute('transform','rotate('+ma+' 150 150)');
+  const [ex,ey]=pol(104,ma);$('#em').setAttribute('x',ex);$('#em').setAttribute('y',ey);
+  $('#ap').textContent=(h>=6&&h<18?'☀️ ':'🌙 ')+(h<12?'오전':'오후');
+  $('#time').textContent=h12+'시 '+(mi?mi+'분':'정각');
+  let tip,ask;
+  if(mi==0){tip='짧은 바늘은 '+h12+'에, 긴 바늘은 12에 있어요. 긴 바늘이 12에 오면 '+h12+'시 정각이에요!';ask='💬 지금 짧은 바늘은 몇 번 숫자를 가리키고 있을까?'}
+  else if(mi==30){tip='긴 바늘이 6에 오면 30분이에요. 짧은 바늘은 '+h12+'와 '+(h12%12+1)+' 사이에 있죠. '+h12+'시 반!';ask='💬 긴 바늘이 반 바퀴를 돌았네? 짧은 바늘은 어디로 갔을까?'}
+  else if(mi%5==0){tip='긴 바늘이 '+(mi/5)+'에 있어요. 숫자 한 칸은 5분! '+(mi/5)+' × 5 = '+mi+'분이에요.';ask='💬 긴 바늘이 가리키는 숫자는 몇 번일까? 그럼 몇 분일까?'}
+  else{const b=Math.floor(mi/5);tip='긴 바늘이 '+(b||12)+'를 지나 작은 눈금 '+(mi%5)+'칸 더 갔어요. '+(b*5)+'분에서 '+(mi%5)+'칸 더 가면 '+mi+'분!';ask='💬 긴 바늘은 어느 숫자를 막 지나갔을까?'}
+  $('#tip').textContent=tip;$('#ask').textContent=ask;
+}
+const svg=$('#clock');
+function pt(e){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300-150,y=(e.clientY-r.top)/r.height*300-150;return [Math.hypot(x,y),(Math.atan2(x,-y)*180/Math.PI+360)%360]}
+function move(e){
+  const a=pt(e)[1];
+  if(mode=='m'){const nm=Math.round(a/6)%60;let d=nm-tot%60;if(d>30)d-=60;if(d<-30)d+=60;tot=(tot+d+1440)%1440}
+  else{const nh=(((Math.round(a/30-(tot%60)/60))%12)+12)%12;let d=nh-Math.floor(tot/60)%12;if(d>6)d-=12;if(d<-6)d+=12;tot=(tot+d*60+1440)%1440}
+  render();
+}
+svg.addEventListener('pointerdown',e=>{mode=pt(e)[0]<70?'h':'m';live=false;tot=Math.round(tot);svg.setPointerCapture(e.pointerId);move(e)});
+svg.addEventListener('pointermove',e=>{if(mode)move(e)});
+svg.addEventListener('pointerup',()=>{if(mode){mode=null;check()}});
+$('#ap').onclick=()=>{live=false;tot=(Math.round(tot)+720)%1440;render()};
+$('#tgLive').onclick=()=>{live=true;quiz=null;$('#qmsg').textContent='';tick()};
+$('#tgM').onclick=()=>{const on=document.body.classList.toggle('showmin');$('#tgM').textContent=on?'🔢 분 숫자 숨기기':'🔢 분 숫자 보기'};
+$('#tgQ').onclick=()=>{quiz={h:1+Math.floor(Math.random()*12),m:Math.random()<.5?0:30};live=false;$('#qmsg').textContent='🎯 시계를 '+quiz.h+'시 '+(quiz.m?'30분':'정각')+'으로 맞춰보세요!'};
+function check(){
+  if(!quiz)return;
+  const h12=Math.floor(tot/60)%12||12,mi=Math.round(tot%60);
+  if(h12==quiz.h&&mi==quiz.m){$('#qmsg').textContent='🎉 맞았어요! 정말 잘했어요!';quiz=null}
+  else $('#qmsg').textContent='🤔 아직이에요. 짧은 바늘과 긴 바늘을 다시 확인해 볼까요?';
+}
+function tick(){if(live){const d=new Date();tot=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;render()}}
+setInterval(tick,1000);
+setTheme('draw');tick();
+</script>
+</body>
+</html>
